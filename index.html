@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Printer Kiosk</title>
+
+<style>
+body{
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg,#667eea,#764ba2);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    margin:0;
+}
+.container{
+    background:white;
+    padding:25px;
+    width:95%;
+    max-width:420px;
+    border-radius:15px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.2);
+}
+h1{
+    text-align:center;
+    margin-bottom:5px;
+    color:#333;
+}
+.subtitle{
+    text-align:center;
+    font-size:14px;
+    margin-bottom:20px;
+    color:#666;
+}
+label{
+    font-weight:600;
+    font-size:14px;
+}
+input,select{
+    width:100%;
+    padding:10px;
+    margin-top:5px;
+    margin-bottom:15px;
+    border-radius:8px;
+    border:1px solid #ddd;
+    font-size:14px;
+}
+input:focus,select:focus{
+    border-color:#667eea;
+    outline:none;
+}
+button{
+    width:100%;
+    padding:12px;
+    background:linear-gradient(45deg,#ff512f,#dd2476);
+    color:white;
+    border:none;
+    border-radius:10px;
+    font-size:16px;
+    cursor:pointer;
+    transition:0.3s;
+}
+button:hover{
+    transform:scale(1.05);
+}
+.summary{
+    background:linear-gradient(45deg,#f6d365,#fda085);
+    padding:12px;
+    border-radius:10px;
+    margin-bottom:15px;
+    font-size:14px;
+    color:#333;
+}
+.loading{
+    text-align:center;
+    display:none;
+    color:#ff9800;
+    font-weight:bold;
+}
+.success{
+    text-align:center;
+    color:green;
+    display:none;
+    font-weight:bold;
+    margin-top:10px;
+}
+#qrContainer img{
+    width:200px;
+    height:200px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h1>🖨️ Printer Kiosk</h1>
+<div class="subtitle">Upload your PDF and start printing</div>
+
+<label>Upload PDF File</label>
+<input type="file" id="pdfFile" accept="application/pdf">
+
+<label>Number of Copies</label>
+<input type="number" id="copies" value="1" min="1">
+
+<label>Printing Mode</label>
+<select id="mode">
+<option value="2">Single Side (₹2 per page)</option>
+<option value="3">Double Side (₹3 per sheet)</option>
+</select>
+
+<div class="summary">
+Pages: <span id="pages">0</span><br>
+Copies: <span id="copiesDisplay">1</span><br>
+Rate: ₹<span id="rate">2</span><br>
+<b>Total: ₹<span id="total">0</span></b>
+</div>
+
+<button onclick="showQR()">Proceed to Pay</button>
+
+<div id="qrContainer" style="text-align:center; display:none; margin-top:15px;">
+    <p>Scan QR to Pay</p>
+    <img id="qrImage" src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https://rzp.io/l/demo" alt="QR Code">
+    <button style="margin-top:10px; background:#4CAF50;" onclick="confirmPayment()">Payment Done</button>
+</div>
+
+<div class="loading" id="loading">
+Processing Payment...
+</div>
+
+<div class="success" id="success">
+Payment Successful - Printing Started ✅
+</div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.10.377/pdf.min.js"></script>
+
+<script>
+let pageCount = 0;
+
+const pdfInput = document.getElementById('pdfFile');
+const copiesInput = document.getElementById('copies');
+const modeSelect = document.getElementById('mode');
+
+pdfInput.addEventListener('change', function(e){
+    const file = e.target.files[0];
+    if(file){
+        const reader = new FileReader();
+        reader.onload = function(){
+            const typedarray = new Uint8Array(this.result);
+            pdfjsLib.getDocument(typedarray).promise.then(function(pdf){
+                pageCount = pdf.numPages;
+                document.getElementById('pages').innerText = pageCount;
+                calculateTotal();
+            });
+        };
+        reader.readAsArrayBuffer(file);
+    }
+});
+
+copiesInput.addEventListener('input', calculateTotal);
+modeSelect.addEventListener('change', calculateTotal);
+
+function calculateTotal(){
+    let copies = parseInt(copiesInput.value) || 1;
+    let rate = parseInt(modeSelect.value);
+
+    document.getElementById('copiesDisplay').innerText = copies;
+    document.getElementById('rate').innerText = rate;
+
+    let sheets = pageCount;
+
+    if(rate == 3){ 
+        sheets = Math.ceil(pageCount / 2);
+    }
+
+    let total = sheets * copies * rate;
+    document.getElementById('total').innerText = total;
+}
+
+function showQR(){
+    document.getElementById('qrContainer').style.display="block";
+    document.getElementById('loading').style.display="none";
+    document.getElementById('success').style.display="none";
+}
+
+function confirmPayment(){
+    document.getElementById('qrContainer').style.display="none";
+    document.getElementById('success').style.display="block";
+    resetForm();
+}
+
+function resetForm(){
+    pageCount=0;
+    document.getElementById('pdfFile').value="";
+    document.getElementById('pages').innerText="0";
+    document.getElementById('total').innerText="0";
+}
+</script>
+
+</body>
+</html>
